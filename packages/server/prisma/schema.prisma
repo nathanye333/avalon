@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Note: SQLite doesn't support native enums. We store values as strings and
+// validate at the application boundary using the shared Role / Side / RoomStatus
+// enums (see packages/shared).
+
+model Player {
+  id           String       @id @default(cuid())
+  displayName  String
+  sessionToken String       @unique
+  createdAt    DateTime     @default(now())
+  lastSeenAt   DateTime     @updatedAt
+  memberships  RoomMember[]
+}
+
+model Room {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  hostId    String
+  status    String // RoomStatus: LOBBY | IN_GAME | COMPLETED | ABANDONED
+  config    String // JSON: { selectedRoles: Role[] }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members RoomMember[]
+  games   Game[]
+}
+
+model RoomMember {
+  roomId      String
+  playerId    String
+  seatIndex   Int
+  isConnected Boolean  @default(true)
+  joinedAt    DateTime @default(now())
+
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, playerId])
+  @@unique([roomId, seatIndex])
+  @@index([playerId])
+}
+
+model Game {
+  id          String    @id @default(cuid())
+  roomId      String
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  winningSide String? // Side: GOOD | EVIL
+  snapshot    String // JSON: serialized engine state
+  version     Int       @default(0)
+  rngSeed     String
+
+  room        Room                   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  events      GameEvent[]
+  assignments PlayerRoleAssignment[]
+
+  @@index([roomId])
+}
+
+model GameEvent {
+  id        String   @id @default(cuid())
+  gameId    String
+  sequence  Int
+  type      String
+  payload   String // JSON
+  createdAt DateTime @default(now())
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, sequence])
+  @@index([gameId])
+}
+
+model PlayerRoleAssignment {
+  gameId   String
+  playerId String
+  role     String // Role enum value
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, playerId])
+}
