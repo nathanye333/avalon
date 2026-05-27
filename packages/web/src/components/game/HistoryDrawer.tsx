@@ -42,6 +42,15 @@ export default function HistoryDrawer({ game }: Props) {
                   const teamNames = (p.team ?? [])
                     .map((id) => game.players.find((pl) => pl.id === id)?.displayName ?? '?')
                     .join(', ');
+                  const voteSummary =
+                    p.votes &&
+                    Object.entries(p.votes)
+                      .map(([id, vote]) => {
+                        const name =
+                          game.players.find((pl) => pl.id === id)?.displayName ?? '?';
+                        return `${name}: ${vote === 'APPROVE' ? 'approve' : 'reject'}`;
+                      })
+                      .join(', ');
                   return (
                     <li key={p.roundNumber} className="text-xs">
                       Round {p.roundNumber}: {leader?.displayName ?? '?'} \u2192{' '}
@@ -56,6 +65,9 @@ export default function HistoryDrawer({ game }: Props) {
                         >
                           {p.outcome}
                         </span>
+                      ) : null}
+                      {voteSummary ? (
+                        <span className="block text-slate-500 mt-0.5">{voteSummary}</span>
                       ) : null}
                     </li>
                   );

@@ -32,6 +32,7 @@ import type { Persister } from '../persistence/persister.js';
 
 const DEFAULT_CONFIG: RoomConfig = {
   selectedRoles: [Role.MERLIN, Role.ASSASSIN],
+  publicMissionVotes: false,
 };
 
 interface LobbyMember extends PublicPlayer {}
@@ -125,7 +126,10 @@ export class Room {
     // We allow saving a config that's not yet valid for the current count
     // (host can change later); we only validate strictly on START_GAME.
     void validation;
-    this.config = { selectedRoles: [...config.selectedRoles] };
+    this.config = {
+      selectedRoles: [...config.selectedRoles],
+      publicMissionVotes: config.publicMissionVotes ?? false,
+    };
     this.broadcaster.emitToRoom(this.code, 'room:config_updated', {
       config: this.config,
     });

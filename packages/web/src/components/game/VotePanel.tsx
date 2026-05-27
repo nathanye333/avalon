@@ -20,6 +20,11 @@ export default function VotePanel({ game, myPlayerId }: Props) {
   const alreadyVoted = !!myPlayerId && game.votersWhoSubmitted.includes(myPlayerId);
   const total = game.players.length;
 
+  const currentMission = game.missions[game.currentMission - 1];
+  const activeProposal = currentMission?.proposals[currentMission.proposals.length - 1];
+  const publicVotes =
+    game.publicMissionVotes && activeProposal?.votes ? activeProposal.votes : null;
+
   const cast = async (vote: Vote) => {
     if (alreadyVoted) return;
     setPendingVote(vote);
@@ -66,6 +71,22 @@ export default function VotePanel({ game, myPlayerId }: Props) {
         <p className="text-xs text-slate-400">
           Vote locked in. Waiting for the rest of the table.
         </p>
+      ) : null}
+      {publicVotes ? (
+        <ul className="text-xs space-y-1 border-t border-slate-700 pt-2">
+          {game.players.map((p) => {
+            const vote = publicVotes[p.id];
+            if (!vote) return null;
+            return (
+              <li key={p.id} className="flex justify-between text-slate-300">
+                <span>{p.displayName}</span>
+                <span className={vote === 'APPROVE' ? 'text-emerald-400' : 'text-red-400'}>
+                  {vote === 'APPROVE' ? 'Approve' : 'Reject'}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       ) : null}
     </div>
   );

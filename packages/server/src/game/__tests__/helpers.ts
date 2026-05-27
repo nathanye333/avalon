@@ -29,7 +29,7 @@ export function startGameState(
   rngSeed = 'test-seed'
 ): InternalGameState {
   const players = makePlayers(playerCount);
-  const config: RoomConfig = { selectedRoles };
+  const config: RoomConfig = { selectedRoles, publicMissionVotes: false };
   const result = reduce(undefined, {
     type: 'START_GAME',
     config,

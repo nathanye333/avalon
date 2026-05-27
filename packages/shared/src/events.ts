@@ -24,6 +24,7 @@ export interface RoomJoinInput {
 
 export interface RoomConfigureInput {
   selectedRoles: Role[];
+  publicMissionVotes: boolean;
 }
 
 export interface ProposalSubmitInput {

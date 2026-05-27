@@ -154,7 +154,10 @@ export function registerLobbyHandlers(
         if (!room) {
           throw new GameError(ERROR_CODES.ROOM_NOT_FOUND, 'Not in a room.');
         }
-        room.setConfig(playerId, { selectedRoles: input.selectedRoles });
+        room.setConfig(playerId, {
+          selectedRoles: input.selectedRoles,
+          publicMissionVotes: input.publicMissionVotes,
+        });
         return {};
       },
       ack

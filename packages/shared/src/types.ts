@@ -40,6 +40,8 @@ export interface PublicPlayer {
 
 export interface RoomConfig {
   selectedRoles: Role[];
+  /** When true, each player's APPROVE/REJECT is visible during the team vote phase. */
+  publicMissionVotes: boolean;
 }
 
 export interface PublicRoomState {
@@ -75,6 +77,8 @@ export interface PublicGameState {
   currentMission: number;
   missions: MissionState[];
   voteTrack: number;
+  /** Mirrors room config; votes on the active proposal are public when true. */
+  publicMissionVotes: boolean;
   pendingTeam: string[] | null;
   votersWhoSubmitted: string[];
   missionPlayersWhoSubmitted: string[];

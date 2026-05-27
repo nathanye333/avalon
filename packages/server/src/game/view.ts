@@ -8,6 +8,7 @@ import {
   type ProposalRound,
   type PublicGameState,
   type Role,
+  type Vote,
 } from '@avalon/shared';
 
 import { fullReveal } from './engine.js';
@@ -20,7 +21,7 @@ import type { InternalGameState } from './state.js';
  *
  * Crucially, this strips:
  *   - role assignments
- *   - in-flight votes (until tally)
+ *   - in-flight votes (until tally, unless `publicMissionVotes` is on)
  *   - in-flight mission cards
  * Only counts that are already revealed by the game's own rules are exposed.
  *
@@ -31,11 +32,21 @@ export function publicView(state: InternalGameState): PublicGameState {
   const currentLeader = state.players[state.currentLeaderSeat];
   if (!currentLeader) throw new Error('Invalid leader seat');
 
-  const missions: MissionState[] = state.missions.map((m) => ({
+  const publicMissionVotes = state.config.publicMissionVotes ?? false;
+  const currentMissionIndex = state.currentMission - 1;
+
+  const missions: MissionState[] = state.missions.map((m, missionIdx) => ({
     missionNumber: m.missionNumber,
     requiredTeamSize: m.requiredTeamSize,
     requiredFailsToFail: m.requiredFailsToFail,
-    proposals: m.proposals.map(stripActiveProposal),
+    proposals: m.proposals.map((p, proposalIdx) =>
+      projectProposal(
+        p,
+        state,
+        missionIdx === currentMissionIndex && proposalIdx === m.proposals.length - 1,
+        publicMissionVotes
+      )
+    ),
     result: m.result,
     successCount: m.successCount,
     failCount: m.failCount,
@@ -56,6 +67,7 @@ export function publicView(state: InternalGameState): PublicGameState {
     currentMission: state.currentMission,
     missions,
     voteTrack,
+    publicMissionVotes,
     pendingTeam: state.pendingTeam,
     votersWhoSubmitted,
     missionPlayersWhoSubmitted,
@@ -79,12 +91,30 @@ export function publicView(state: InternalGameState): PublicGameState {
 }
 
 /**
- * Strips ungrounded fields (votes, team) from the currently-open proposal.
- * Past proposals (with outcome set) are returned as-is — their votes and team
- * are public after the tally.
+ * Projects a proposal for the public view. Completed proposals are fully public.
+ * The open proposal hides votes unless `publicMissionVotes` is enabled.
  */
-function stripActiveProposal(p: ProposalRound): ProposalRound {
+function projectProposal(
+  p: ProposalRound,
+  state: InternalGameState,
+  isCurrentOpen: boolean,
+  publicMissionVotes: boolean
+): ProposalRound {
   if (p.outcome !== null) return p;
+  if (
+    publicMissionVotes &&
+    isCurrentOpen &&
+    state.phase === Phase.TEAM_VOTE &&
+    Object.keys(state.pendingVotes).length > 0
+  ) {
+    return {
+      roundNumber: p.roundNumber,
+      leaderId: p.leaderId,
+      team: p.team,
+      votes: { ...state.pendingVotes } as Record<string, Vote>,
+      outcome: null,
+    };
+  }
   return {
     roundNumber: p.roundNumber,
     leaderId: p.leaderId,

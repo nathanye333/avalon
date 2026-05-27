@@ -1,4 +1,4 @@
-import type { PublicPlayer } from '@avalon/shared';
+import type { PublicPlayer, Vote } from '@avalon/shared';
 
 interface Props {
   player: PublicPlayer;
@@ -7,6 +7,7 @@ interface Props {
   isOnTeam: boolean;
   isSelected: boolean;
   hasSubmitted: boolean;
+  publicVote?: Vote;
   onClick?: () => void;
   knownTag?: string;
   knownTone?: 'evil' | 'merlin' | 'team' | undefined;
@@ -20,6 +21,7 @@ export default function PlayerSeat({
   isOnTeam,
   isSelected,
   hasSubmitted,
+  publicVote,
   onClick,
   knownTag,
   knownTone,
@@ -72,7 +74,17 @@ export default function PlayerSeat({
             ON TEAM
           </span>
         ) : null}
-        {hasSubmitted ? (
+        {publicVote ? (
+          <span
+            className={`px-1.5 py-0.5 rounded font-semibold ${
+              publicVote === 'APPROVE'
+                ? 'bg-emerald-600 text-white'
+                : 'bg-red-600 text-white'
+            }`}
+          >
+            {publicVote === 'APPROVE' ? 'APPROVE' : 'REJECT'}
+          </span>
+        ) : hasSubmitted ? (
           <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-semibold">
             DONE
           </span>

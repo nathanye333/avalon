@@ -29,7 +29,10 @@ function setupLobby(playerCount: number) {
 async function startBasicGame(playerCount: number, rngSeed = 'recon-seed') {
   const { room, broadcaster } = setupLobby(playerCount);
   // Set the basic config (Merlin + Assassin).
-  room.setConfig('p1', { selectedRoles: [Role.MERLIN, Role.ASSASSIN] });
+  room.setConfig('p1', {
+    selectedRoles: [Role.MERLIN, Role.ASSASSIN],
+    publicMissionVotes: false,
+  });
   await room.startGame('p1', rngSeed);
   return { room, broadcaster };
 }

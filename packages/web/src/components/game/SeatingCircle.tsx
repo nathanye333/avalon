@@ -1,4 +1,4 @@
-import { Phase, type PrivateRolePacket, type PublicGameState } from '@avalon/shared';
+import { Phase, type PrivateRolePacket, type PublicGameState, type Vote } from '@avalon/shared';
 import { useAppStore } from '../../stores/store.js';
 import PlayerSeat from './PlayerSeat.js';
 
@@ -16,8 +16,8 @@ export default function SeatingCircle({ game, myPlayerId, myRole }: Props) {
   const isProposing = game.phase === Phase.TEAM_PROPOSAL && isLeader;
 
   const currentMission = game.missions[game.currentMission - 1];
-  const proposal = currentMission?.proposals[currentMission.proposals.length - 1];
-  const team = game.pendingTeam ?? proposal?.team ?? [];
+  const activeProposal = currentMission?.proposals[currentMission.proposals.length - 1];
+  const team = game.pendingTeam ?? activeProposal?.team ?? [];
 
   const knownById = new Map(
     (myRole?.knownPlayers ?? []).map((k) => [k.playerId, k.hint])
@@ -30,6 +30,11 @@ export default function SeatingCircle({ game, myPlayerId, myRole }: Props) {
       ? game.missionPlayersWhoSubmitted
       : []
   );
+
+  const publicVotesByPlayer: Record<string, Vote> | undefined =
+    game.phase === Phase.TEAM_VOTE && game.publicMissionVotes && activeProposal?.votes
+      ? activeProposal.votes
+      : undefined;
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -56,6 +61,7 @@ export default function SeatingCircle({ game, myPlayerId, myRole }: Props) {
             isOnTeam={team.includes(p.id)}
             isSelected={selectedTeam.includes(p.id)}
             hasSubmitted={submittedSet.has(p.id)}
+            publicVote={publicVotesByPlayer?.[p.id]}
             onClick={isProposing ? () => toggle(p.id) : undefined}
             selectable={isProposing}
             knownTag={knownTag}

@@ -5,6 +5,7 @@ import { loadSession } from '../../lib/session.js';
 import RoomCodeBadge from './RoomCodeBadge.js';
 import PlayerList from './PlayerList.js';
 import RoleConfigPanel from './RoleConfigPanel.js';
+import GameOptionsPanel from './GameOptionsPanel.js';
 
 export default function LobbyView() {
   const room = useAppStore((s) => s.room);
@@ -13,11 +14,12 @@ export default function LobbyView() {
   const session = loadSession();
 
   if (!room) return null;
+  const lobby = room;
 
   const myPlayerId = session?.playerId;
-  const isHost = myPlayerId === room.hostId;
-  const playerCount = room.members.length;
-  const validation = validateRoleConfig(playerCount, room.config.selectedRoles);
+  const isHost = myPlayerId === lobby.hostId;
+  const playerCount = lobby.members.length;
+  const validation = validateRoleConfig(playerCount, lobby.config.selectedRoles);
   const canStart =
     isHost &&
     playerCount >= MIN_PLAYERS &&
@@ -32,9 +34,15 @@ export default function LobbyView() {
     }
   }
 
-  async function onConfigChange(selectedRoles: Role[]) {
+  async function onConfigure(
+    patch: Partial<{ selectedRoles: Role[]; publicMissionVotes: boolean }>
+  ) {
     try {
-      await emit('room:configure', { selectedRoles });
+      await emit('room:configure', {
+        selectedRoles: patch.selectedRoles ?? lobby.config.selectedRoles,
+        publicMissionVotes:
+          patch.publicMissionVotes ?? lobby.config.publicMissionVotes ?? false,
+      });
     } catch (err) {
       pushToast('error', (err as { message?: string }).message ?? 'Could not update config');
     }
@@ -53,7 +61,7 @@ export default function LobbyView() {
                 : ''}
             </p>
           </div>
-          <RoomCodeBadge code={room.code} />
+          <RoomCodeBadge code={lobby.code} />
         </header>
 
         <div className="grid md:grid-cols-2 gap-6">
@@ -62,17 +70,22 @@ export default function LobbyView() {
               Players
             </h2>
             <PlayerList
-              members={room.members}
-              hostId={room.hostId}
+              members={lobby.members}
+              hostId={lobby.hostId}
               myPlayerId={myPlayerId}
             />
           </section>
-          <section>
+          <section className="space-y-6">
             <RoleConfigPanel
-              selectedRoles={room.config.selectedRoles}
+              selectedRoles={lobby.config.selectedRoles}
               playerCount={playerCount}
               isHost={isHost}
-              onChange={onConfigChange}
+              onChange={(selectedRoles) => onConfigure({ selectedRoles })}
+            />
+            <GameOptionsPanel
+              publicMissionVotes={lobby.config.publicMissionVotes ?? false}
+              isHost={isHost}
+              onChange={(publicMissionVotes) => onConfigure({ publicMissionVotes })}
             />
           </section>
         </div>

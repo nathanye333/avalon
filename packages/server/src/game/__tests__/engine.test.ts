@@ -31,7 +31,7 @@ describe('engine: bootstrap', () => {
         reduce(undefined, {
           type: 'START_GAME',
           rngSeed: 'x',
-          config: { selectedRoles: [Role.MERLIN, Role.ASSASSIN] },
+          config: { selectedRoles: [Role.MERLIN, Role.ASSASSIN], publicMissionVotes: false },
           seating: [
             { playerId: 'a', displayName: 'A', isHost: true },
             { playerId: 'b', displayName: 'B', isHost: false },
@@ -47,7 +47,7 @@ describe('engine: bootstrap', () => {
         reduce(undefined, {
           type: 'START_GAME',
           rngSeed: 'x',
-          config: { selectedRoles: [Role.PERCIVAL] }, // requires Merlin
+          config: { selectedRoles: [Role.PERCIVAL], publicMissionVotes: false }, // requires Merlin
           seating: Array.from({ length: 5 }, (_, i) => ({
             playerId: `p${i}`,
             displayName: `P${i}`,
@@ -168,6 +168,34 @@ describe('engine: proposal & vote validation', () => {
     const proposal = view.missions[0]!.proposals[0]!;
     expect(proposal.outcome).toBe('APPROVED');
     expect(Object.keys(proposal.votes!).length).toBe(5);
+  });
+
+  it('reveals each vote as cast when publicMissionVotes is enabled', () => {
+    const s0 = reduce(undefined, {
+      type: 'START_GAME',
+      rngSeed: 'test-seed',
+      config: { selectedRoles: BASIC_OPTIONAL_ROLES, publicMissionVotes: true },
+      seating: Array.from({ length: 5 }, (_, i) => ({
+        playerId: `p${i + 1}`,
+        displayName: `Player ${i + 1}`,
+        isHost: i === 0,
+      })),
+    }).state;
+    const leaderId = s0.players[s0.currentLeaderSeat]!.id;
+    const team = [s0.players[0]!.id, s0.players[1]!.id];
+    let s = step(s0, { type: 'SUBMIT_TEAM', playerId: leaderId, team });
+    s = step(s, { type: 'CAST_VOTE', playerId: s0.players[0]!.id, vote: 'APPROVE' });
+    let view = publicView(s);
+    expect(view.publicMissionVotes).toBe(true);
+    let proposal = view.missions[0]!.proposals[0]!;
+    expect(proposal.votes).toEqual({ [s0.players[0]!.id]: 'APPROVE' });
+    s = step(s, { type: 'CAST_VOTE', playerId: s0.players[1]!.id, vote: 'REJECT' });
+    view = publicView(s);
+    proposal = view.missions[0]!.proposals[0]!;
+    expect(proposal.votes).toEqual({
+      [s0.players[0]!.id]: 'APPROVE',
+      [s0.players[1]!.id]: 'REJECT',
+    });
   });
 });
 
